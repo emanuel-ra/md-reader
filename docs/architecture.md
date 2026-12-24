@@ -1,6 +1,6 @@
 # Architecture
 
-Lector MD is a desktop app with two halves in one process tree: a React UI running in the system webview, and a Rust core that touches the file system. They talk through Tauri commands (UI to Rust) and events (Rust to UI). There is no server.
+MD Reader is a desktop app with two halves in one process tree: a React UI running in the system webview, and a Rust core that touches the file system. They talk through Tauri commands (UI to Rust) and events (Rust to UI). There is no server.
 
 ```
 React + TypeScript                     Rust (Tauri 2)

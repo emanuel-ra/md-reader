@@ -16,7 +16,7 @@ export function useDocument() {
       setDoc(opened);
       setError(null);
       window.scrollTo(0, 0);
-      await setWindowTitle(`${opened.name} - Lector MD`);
+      await setWindowTitle(`${opened.name} - MD Reader`);
     } catch (e) {
       setError(String(e));
     }

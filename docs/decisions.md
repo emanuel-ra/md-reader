@@ -59,4 +59,4 @@ There is one document and one screen, so a hook is enough. Redux, repositories, 
 
 Code, comments, file names, UI text and docs are in English.
 
-**Open question:** the product name, "Lector MD", is still in Spanish. Renaming is easier before the first installer is released.
+The product was renamed from "Lector MD" to "MD Reader" before the first installer, because changing the name or identifier later makes the system treat it as a different app.

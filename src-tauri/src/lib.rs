@@ -101,7 +101,7 @@ mod tests {
     use std::{sync::mpsc, time::Duration};
 
     fn temp_folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lector-md-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("md-reader-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         dir
     }

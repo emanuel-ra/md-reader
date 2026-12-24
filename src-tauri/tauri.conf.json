@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Lector MD",
+  "productName": "MD Reader",
   "version": "0.1.0",
-  "identifier": "com.emanuelra.lectormd",
+  "identifier": "com.emanuelra.mdreader",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Lector MD",
+        "title": "MD Reader",
         "width": 960,
         "height": 760,
         "minWidth": 420,

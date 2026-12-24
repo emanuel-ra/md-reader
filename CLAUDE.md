@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Lector MD is a read-only Markdown viewer for Windows and macOS: Tauri 2 (Rust) + React 19 + TypeScript.
+MD Reader is a read-only Markdown viewer for Windows and macOS: Tauri 2 (Rust) + React 19 + TypeScript.
 
 ## Commands
 

@@ -1,4 +1,4 @@
-# Lector MD
+# MD Reader
 
 Markdown file reader for Windows and macOS. Tauri 2 + React + TypeScript.
 
