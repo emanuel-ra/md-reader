@@ -49,7 +49,7 @@ It runs synchronously as a plugin and needs little setup. Shiki was considered a
 
 ## 6. No state library
 
-**Date:** 2026-12-24. **Status:** accepted
+**Date:** 2026-12-24. **Status:** accepted. Revised 2026-12-27: with workspaces and tabs, state lives in a pure `useReducer` reducer (`features/workspace/tabs.ts`). That is still enough: one window has one screen, and nothing else shares the state.
 
 There is one document and one screen, so a hook is enough. Redux, repositories, CQRS and dependency injection were ruled out: there is no database and no business logic to justify them.
 

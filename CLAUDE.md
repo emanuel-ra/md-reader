@@ -19,9 +19,17 @@ There are no frontend tests and no JS linter; `tsc` is strict and rejects unused
 
 ## Architecture
 
+**Frontend layout:** `src/features/<name>/` groups code by feature:
+
+- `document/`: rendering and link handling.
+- `workspace/`: tabs, sidebar, and the `useWorkspace` hook.
+- `settings/`: the View menu and settings saved in `localStorage`.
+
+Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonical path returned by Rust, so never compare against a path the UI built itself.
+
 **Platform boundary:** `src/platform/` is the only place that imports `@tauri-apps/*`. Components and hooks use its wrappers. Event wrappers (`onFileChanged`, `onFileDropped`) return a synchronous cleanup function, so they can be returned directly from `useEffect`.
 
-**Open and reload flow** (spans `src/useDocument.ts`, `src/platform/files.ts`, `src-tauri/src/commands.rs`, `src-tauri/src/watcher.rs`):
+**Open and reload flow** (spans `src/features/workspace/useWorkspace.ts`, `src/platform/files.ts`, `src-tauri/src/commands.rs`, `src-tauri/src/watcher.rs`):
 
 - Each window has one scope, either a single file or a workspace folder, plus its own watcher. They are kept in `OpenWindows` by window label and dropped when the window closes.
 - `open_file` and `open_folder` set the scope *and* replace the watcher. `read_file` and `read_folder` only read, so reloads must use them.
@@ -30,19 +38,19 @@ There are no frontend tests and no JS linter; `tsc` is strict and rejects unused
 - A file scope watches the parent folder and filters events by file name.
 - A workspace watches its root recursively and skips hidden folders and `node_modules`.
 - Rust emits `file-changed` (payload: the path) and `tree-changed` (no payload) only to the owning window. The platform wrappers listen on the current window, not globally.
-- `useDocument` ignores other paths and debounces, because one save fires several events.
+- `useWorkspace` reloads only paths that are open in a tab, debouncing per path, because one save fires several events. It lists the folder again after `tree-changed`.
 - The workspace listing (`tree.rs`) follows `.gitignore`, never follows symlinks, and stops at `MAX_FILES`.
 - Commands return `Result<_, String>`; the error string is shown to the user as is.
 
 **Security:** opened files are untrusted.
 
 - `MarkdownView` relies on react-markdown not rendering embedded HTML; don't add `rehype-raw` or similar without sanitizing.
-- Links never navigate the webview: `#` links scroll, `http(s)`/`mailto` open externally, anything else is ignored.
+- Links never navigate the webview. `resolveLink` in `src/features/document/links.ts` decides what each one does: `#` links scroll, `http(s)`/`mailto` open externally, and relative or `/root` Markdown links open in a tab. Anything else is ignored. Rust still scope-checks the resolved path.
 - The CSP in `src-tauri/tauri.conf.json` only allows images from the app itself, `data:` and `https:`. Relative local images don't work yet (listed in the README's to-do).
 
 ## Changes that touch several files
 
-- **Supported extensions:** `MARKDOWN_EXTENSIONS` in `document.rs` and the filter in `src/platform/dialogs.ts`.
+- **Supported extensions:** `MARKDOWN_EXTENSIONS` in `src-tauri/src/document.rs` and in `src/markdown.ts`.
 - **New Rust command:** register it in `generate_handler!` in `lib.rs` and wrap it in `src/platform/`.
 - **New Tauri or plugin API:** usually needs a permission in `src-tauri/capabilities/default.json`; plugins must also be registered in `run()`.
 - **App version:** `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.

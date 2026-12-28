@@ -10,15 +10,18 @@
 | Reload on save | Picks up changes made in another editor |
 | Links | In-page links scroll. Web and mail links open outside the app |
 | Light and dark themes | Follow the system setting |
+| Open a folder | Button, `Ctrl/Cmd + Shift + O`, or drop a folder. The sidebar lists its Markdown files and updates when files are added, removed or renamed |
+| Tabs | Preview tabs, `Ctrl + Tab` to switch, `Ctrl/Cmd + W` or middle-click to close. Each tab keeps its scroll position |
+| Links between files | Relative links, `/root` links and links without `.md` open in a tab. `Ctrl/Cmd + click` opens a new tab |
+| View settings | Sidebar (`Ctrl/Cmd + B`), tabs and preview tabs can each be switched off |
 
 `.mdx` files are read as plain Markdown. Their JSX is not executed.
 
 ## Known limits
 
 - Local images with relative paths, such as `./img/photo.png`, do not load.
-- Links to other local files do nothing.
+- Links to other local files only work when their folder is open.
 - Embedded HTML is shown as text.
-- One document at a time.
 
 ## Test status
 
@@ -40,7 +43,7 @@
 **In progress: workspaces**
 
 1. ~~Rust side: list a folder, watch it, limit reads to it, one workspace per window~~ (done, no UI yet)
-2. Sidebar tree and tabs (each can be switched off), preview tabs, links between local files
+2. ~~Sidebar tree and tabs (each can be switched off), preview tabs, links between local files~~ (done, checked by hand on macOS: pending)
 3. Open a folder in a new window, recent workspaces, restore the last session
 4. Frontmatter, callouts and GitHub alerts, relative images, `[[wikilinks]]` and embeds
 5. Quick open, search across files, outline, backlinks

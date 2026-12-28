@@ -20,10 +20,11 @@ Markdown file reader for Windows and macOS. Tauri 2 + React + TypeScript.
 
 ## Structure
 
-- `src/useDocument.ts`: open, reload on save, drag and drop
-- `src/MarkdownView.tsx`: renders the Markdown
+- `src/features/workspace/`: folders, tabs, sidebar, reload on save, drag and drop
+- `src/features/document/`: renders the Markdown and handles links
+- `src/features/settings/`: View menu (sidebar, tabs, preview tabs)
 - `src/platform/`: the only place that imports `@tauri-apps/*`
-- `src-tauri/src/lib.rs`: reads the file and watches it for changes
+- `src-tauri/src/`: reads files, lists folders, watches for changes
 - `src-tauri/capabilities/default.json`: window permissions
 
 ## To do
