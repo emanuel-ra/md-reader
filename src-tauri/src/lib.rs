@@ -23,6 +23,8 @@ pub fn run() {
             commands::read_file,
             commands::open_folder,
             commands::read_folder,
+            commands::open_window,
+            commands::take_startup_path,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

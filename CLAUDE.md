@@ -24,6 +24,8 @@ There are no frontend tests and no JS linter; `tsc` is strict and rejects unused
 - `document/`: rendering and link handling.
 - `workspace/`: tabs, sidebar, and the `useWorkspace` hook.
 - `settings/`: the View menu and settings saved in `localStorage`.
+- `recent/`: recent folders and files, and each folder's saved tabs, in `localStorage`. All windows share it; `useRecent` updates on changes from any window.
+- `src/ui/`: shared components that belong to no feature, such as `Menu`.
 
 Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonical path returned by Rust, so never compare against a path the UI built itself.
 
@@ -32,6 +34,7 @@ Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonica
 **Open and reload flow** (spans `src/features/workspace/useWorkspace.ts`, `src/platform/files.ts`, `src-tauri/src/commands.rs`, `src-tauri/src/watcher.rs`):
 
 - Each window has one scope, either a single file or a workspace folder, plus its own watcher. They are kept in `OpenWindows` by window label and dropped when the window closes.
+- `open_window` creates a window from the first entry in `tauri.conf.json`'s `windows`. It stores an optional startup path that the new window collects with `take_startup_path` (only once). The capability applies to every window (`"windows": ["*"]`).
 - `open_file` and `open_folder` set the scope *and* replace the watcher. `read_file` and `read_folder` only read, so reloads must use them.
 - `read_file` canonicalizes the path and rejects anything outside the window's scope. Paths returned to the UI are canonical (via `dunce`).
 - Rust watches folders, not files, because many editors save by replacing the file. `Access` events are ignored, since otherwise each reload would trigger another.

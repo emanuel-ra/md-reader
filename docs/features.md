@@ -14,6 +14,9 @@
 | Tabs | Preview tabs, `Ctrl + Tab` to switch, `Ctrl/Cmd + W` or middle-click to close. Each tab keeps its scroll position |
 | Links between files | Relative links, `/root` links and links without `.md` open in a tab. `Ctrl/Cmd + click` opens a new tab |
 | View settings | Sidebar (`Ctrl/Cmd + B`), tabs and preview tabs can each be switched off |
+| Several windows | `Ctrl/Cmd + Shift + N`, each with its own folder. A file from outside the open folder opens in a new window |
+| Recent folders and files | On the welcome screen and in the Open menu. `Ctrl/Cmd + click` opens one in a new window. Entries that no longer open are removed |
+| Sessions | Each recent folder remembers its tabs. At launch, the main window reopens the last folder or file (can be switched off in View) |
 
 `.mdx` files are read as plain Markdown. Their JSX is not executed.
 
@@ -44,11 +47,13 @@
 
 1. ~~Rust side: list a folder, watch it, limit reads to it, one workspace per window~~ (done, no UI yet)
 2. ~~Sidebar tree and tabs (each can be switched off), preview tabs, links between local files~~ (done, checked by hand on macOS: pending)
-3. Open a folder in a new window, recent workspaces, restore the last session
+3. ~~Open a folder in a new window, recent workspaces, restore the last session~~ (done, checked by hand on macOS: pending)
 4. Frontmatter, callouts and GitHub alerts, relative images, `[[wikilinks]]` and embeds
 5. Quick open, search across files, outline, backlinks
 
 **Later**
+
+- Restore every window that was open when the app quit, not just the last folder
 
 - Mermaid diagrams and KaTeX math
 - Export to PDF

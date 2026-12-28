@@ -1,15 +1,18 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import MarkdownView from "./features/document/MarkdownView";
 import { scrollToAnchor } from "./features/document/links";
+import RecentList from "./features/recent/RecentList";
 import ViewMenu from "./features/settings/ViewMenu";
 import { useSettings } from "./features/settings/useSettings";
+import OpenMenu from "./features/workspace/OpenMenu";
 import Sidebar from "./features/workspace/Sidebar";
 import TabBar from "./features/workspace/TabBar";
 import { useWorkspace } from "./features/workspace/useWorkspace";
 
 export default function App() {
   const [settings, updateSettings] = useSettings();
-  const { state, pickFile, pickWorkspace, openTab, followLink, activate, pin, close } = useWorkspace(settings);
+  const { state, pickFile, pickWorkspace, newWindow, openRecent, openTab, followLink, activate, pin, close } =
+    useWorkspace(settings);
   const { workspace, tabs, activePath, jump, error } = state;
   const active = tabs.find((t) => t.path === activePath) ?? null;
 
@@ -50,6 +53,9 @@ export default function App() {
       if (key === "o") {
         e.preventDefault();
         void (e.shiftKey ? pickWorkspace() : pickFile());
+      } else if (key === "n" && e.shiftKey) {
+        e.preventDefault();
+        void newWindow();
       } else if (key === "b") {
         e.preventDefault();
         updateSettings({ showSidebar: !current.settings.showSidebar });
@@ -60,7 +66,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activate, close, pickFile, pickWorkspace, updateSettings]);
+  }, [activate, close, newWindow, pickFile, pickWorkspace, updateSettings]);
 
   const nothingOpen = !workspace && !active;
   if (nothingOpen) {
@@ -75,6 +81,9 @@ export default function App() {
           <button onClick={() => void pickFile()}>Choose file</button>
           <button onClick={() => void pickWorkspace()}>Open folder</button>
         </div>
+        <section className="welcome-recent" aria-label="Recent">
+          <RecentList onOpen={(entry, inNewWindow) => void openRecent(entry, inNewWindow)} removable />
+        </section>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -102,8 +111,12 @@ export default function App() {
         <span className="toolbar-title" title={workspace?.root ?? active?.path}>
           {workspace?.name ?? active?.name}
         </span>
-        <button onClick={() => void pickFile()}>Open file</button>
-        <button onClick={() => void pickWorkspace()}>Open folder</button>
+        <OpenMenu
+          onPickFile={() => void pickFile()}
+          onPickFolder={() => void pickWorkspace()}
+          onNewWindow={() => void newWindow()}
+          onOpenRecent={(entry, inNewWindow) => void openRecent(entry, inNewWindow)}
+        />
         <ViewMenu settings={settings} onChange={updateSettings} />
       </header>
 

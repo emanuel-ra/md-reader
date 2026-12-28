@@ -4,11 +4,14 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 use notify::RecommendedWatcher;
-use tauri::{AppHandle, State, Window};
+use tauri::{AppHandle, State, WebviewWindowBuilder, Window};
 
 use crate::{
     document::{Document, load_document},
@@ -38,34 +41,53 @@ struct WindowState {
     _watcher: RecommendedWatcher,
 }
 
-/// Window label to what that window has open.
+/// Per window label: what the window has open, and what a new window should
+/// open when it starts.
 #[derive(Default)]
-pub struct OpenWindows(Mutex<HashMap<String, WindowState>>);
+pub struct OpenWindows(Mutex<Windows>);
+
+#[derive(Default)]
+struct Windows {
+    open: HashMap<String, WindowState>,
+    startup_paths: HashMap<String, PathBuf>,
+}
 
 impl OpenWindows {
+    fn lock(&self) -> Result<MutexGuard<'_, Windows>, String> {
+        self.0.lock().map_err(|e| e.to_string())
+    }
+
     fn set(&self, label: &str, state: WindowState) -> Result<(), String> {
-        let mut windows = self.0.lock().map_err(|e| e.to_string())?;
-        windows.insert(label.to_owned(), state);
+        self.lock()?.open.insert(label.to_owned(), state);
         Ok(())
     }
 
     fn allows(&self, label: &str, path: &Path) -> Result<bool, String> {
-        let windows = self.0.lock().map_err(|e| e.to_string())?;
-        Ok(windows.get(label).is_some_and(|w| w.scope.allows(path)))
+        Ok(self.lock()?.open.get(label).is_some_and(|w| w.scope.allows(path)))
     }
 
     fn folder(&self, label: &str) -> Result<PathBuf, String> {
-        let windows = self.0.lock().map_err(|e| e.to_string())?;
-        match windows.get(label).map(|w| &w.scope) {
+        match self.lock()?.open.get(label).map(|w| &w.scope) {
             Some(Scope::Folder(root)) => Ok(root.clone()),
             _ => Err("No folder is open.".into()),
         }
     }
 
+    fn set_startup_path(&self, label: &str, path: PathBuf) -> Result<(), String> {
+        self.lock()?.startup_paths.insert(label.to_owned(), path);
+        Ok(())
+    }
+
+    /// Returns the path only once, so reloading the window does not reopen it.
+    fn take_startup_path(&self, label: &str) -> Result<Option<PathBuf>, String> {
+        Ok(self.lock()?.startup_paths.remove(label))
+    }
+
     /// Called when the window closes, which also stops its watcher.
     pub fn remove(&self, label: &str) {
         if let Ok(mut windows) = self.0.lock() {
-            windows.remove(label);
+            windows.open.remove(label);
+            windows.startup_paths.remove(label);
         }
     }
 }
@@ -148,6 +170,45 @@ pub async fn read_folder(
     scan(root).await
 }
 
+static NEXT_WINDOW: AtomicU32 = AtomicU32::new(1);
+
+/// Opens a new window, like the first one. If `path` is given, the new window
+/// opens that file or folder when it starts.
+///
+/// Async, because creating a window from a synchronous command can deadlock on Windows.
+#[tauri::command]
+pub async fn open_window(
+    path: Option<PathBuf>,
+    app: AppHandle,
+    windows: State<'_, OpenWindows>,
+) -> Result<(), String> {
+    let mut config = app
+        .config()
+        .app
+        .windows
+        .first()
+        .cloned()
+        .ok_or("The app has no window configuration.")?;
+    config.label = format!("window-{}", NEXT_WINDOW.fetch_add(1, Ordering::Relaxed));
+    if let Some(path) = path {
+        windows.set_startup_path(&config.label, path)?;
+    }
+    let error = |e: tauri::Error| format!("Could not open a new window: {e}");
+    WebviewWindowBuilder::from_config(&app, &config)
+        .map_err(error)?
+        .build()
+        .map_err(error)?;
+    Ok(())
+}
+
+/// The file or folder this window was opened for, if any.
+#[tauri::command]
+pub fn take_startup_path(window: Window, windows: State<'_, OpenWindows>) -> Result<Option<String>, String> {
+    Ok(windows
+        .take_startup_path(window.label())?
+        .map(|path| path.to_string_lossy().into_owned()))
+}
+
 /// Lists on a background thread, since a large folder can take a while.
 async fn scan(root: PathBuf) -> Result<Workspace, String> {
     tauri::async_runtime::spawn_blocking(move || scan_workspace(&root))
@@ -185,6 +246,17 @@ mod tests {
         let scope = Scope::File(resolve(&root.join("a.md")).unwrap());
         assert!(scope.allows(&resolve(&root.join("a.md")).unwrap()));
         assert!(!scope.allows(&resolve(&root.join("b.md")).unwrap()));
+    }
+
+    #[test]
+    fn startup_path_is_taken_once_and_dropped_with_the_window() {
+        let windows = OpenWindows::default();
+        windows.set_startup_path("window-1", PathBuf::from("/notes")).unwrap();
+        windows.set_startup_path("window-2", PathBuf::from("/docs")).unwrap();
+        assert_eq!(windows.take_startup_path("window-1").unwrap(), Some(PathBuf::from("/notes")));
+        assert_eq!(windows.take_startup_path("window-1").unwrap(), None);
+        windows.remove("window-2");
+        assert_eq!(windows.take_startup_path("window-2").unwrap(), None);
     }
 
     #[cfg(unix)]

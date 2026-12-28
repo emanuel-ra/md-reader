@@ -77,7 +77,39 @@ button:hover { border-color: var(--accent); }
 }
 .menu-panel label { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
 .menu-panel label:has(input:disabled) { color: var(--muted); }
-.menu-panel kbd { margin-left: auto; color: var(--muted); font: inherit; font-size: 0.8em; }
+.menu-panel kbd { margin-left: auto; padding-left: 1rem; color: var(--muted); font: inherit; font-size: 0.8em; }
+.menu-panel hr { width: 100%; margin: 0.2rem 0; border: 0; border-top: 1px solid var(--border); }
+.menu-heading { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+.menu-item:hover { background: var(--panel); }
+.menu-panel .recent { max-width: 22rem; }
+
+.recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; text-align: left; }
+.recent li { display: flex; align-items: center; min-width: 0; }
+.recent button { border: 0; background: none; }
+.recent-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+}
+.recent-open:hover, .recent-remove:hover { background: var(--panel); }
+.recent-kind { grid-row: span 2; color: var(--muted); }
+.recent-name, .recent-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-path { color: var(--muted); font-size: 0.8em; }
+.recent-remove { padding: 0.2rem 0.5rem; color: var(--muted); }
 
 .sidebar {
   width: 16rem;
@@ -171,6 +203,7 @@ button:hover { border-color: var(--accent); }
 .welcome h1 { margin: 0; font-size: 1.5rem; }
 .welcome p { color: var(--muted); max-width: 32rem; }
 .welcome-actions { display: flex; gap: 0.5rem; }
+.welcome-recent { width: min(28rem, 100%); margin-top: 1.5rem; }
 .welcome .error { margin-top: 1rem; border-radius: 6px; }
 
 @media (max-width: 640px) {

@@ -88,3 +88,15 @@ Once links between local files work, an untrusted document could point to `../..
 A workspace is watched with one recursive watcher on its root, as an extension of decision 3. Changes to Markdown files emit `file-changed`. Additions, removals and renames emit `tree-changed`, and the UI then lists the folder again. Saves that replace the file also count as tree changes, which costs an extra listing but never misses a real change.
 
 **Cost:** on Linux, inotify adds a watch for every subfolder, including ignored ones such as `node_modules`. macOS and Windows watch the folder tree natively.
+
+## 11. Restore the last folder, not every window
+
+**Date:** 2026-12-28. **Status:** accepted
+
+Each recent folder remembers its tabs in `localStorage`, and at launch the main window reopens the most recent folder or file. Reopening a folder later also brings its tabs back.
+
+| Option | Why not |
+|---|---|
+| Reopen every window that was open at quit | Telling "the user closed this window" apart from "the app is quitting" depends on the order the system closes windows, which differs between macOS and Windows |
+
+**Cost:** after quitting with several windows open, only the most recently opened one comes back.

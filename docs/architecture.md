@@ -60,6 +60,13 @@ If a reload fails, the last content stays on screen and the error is shown above
 - A link's `#heading` is stored as a `jump` in the reducer. `App` scrolls to it after the tab is shown, which overrides the tab's saved scroll position.
 - With tabs switched off, opening a file replaces the only tab.
 
+## Windows and sessions
+
+- `open_window` builds a new window from the config in `tauri.conf.json`. A path passed to it is stored in Rust until the new window calls `take_startup_path`.
+- A file chosen while a folder is open opens in a tab if it's inside the folder, and in a new window if it isn't.
+- `features/recent/recent.ts` keeps up to 10 recent entries in `localStorage`. Each folder entry stores its tabs. `useWorkspace` reads them before opening the folder, because opening it saves the new, empty tab list over them.
+- At launch, only the `main` window reopens the most recent entry, quietly: one that no longer exists is removed without an error.
+
 ## Security model
 
 Opened files are untrusted.
