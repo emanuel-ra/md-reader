@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import Markdown, { type Components } from "react-markdown";
+import Markdown, { type Components, type Options } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
@@ -9,6 +9,7 @@ import LocalImage from "./LocalImage";
 import { splitFrontmatter } from "./frontmatter";
 import { resolveImage, resolveLink, resolveWikilink, scrollToAnchor, type LinkTarget, type WikiIndex } from "./links";
 import { remarkCallouts } from "./remarkCallouts";
+import { rehypeSourceLines } from "./rehypeSourceLines";
 import { remarkWikilinks } from "./remarkWikilinks";
 
 interface Props {
@@ -23,11 +24,14 @@ interface Props {
 }
 
 const remarkPlugins = [remarkGfm, remarkCallouts, remarkWikilinks];
-const rehypePlugins = [rehypeSlug, rehypeHighlight];
 
 // react-markdown does not render embedded HTML, so an untrusted .md cannot run scripts.
 function MarkdownView({ content, path, root, wikiIndex, onOpenFile }: Props) {
-  const { frontmatter, body } = useMemo(() => splitFrontmatter(content), [content]);
+  const { frontmatter, body, lineOffset } = useMemo(() => splitFrontmatter(content), [content]);
+  const rehypePlugins = useMemo<Options["rehypePlugins"]>(
+    () => [rehypeSlug, rehypeHighlight, [rehypeSourceLines, { offset: lineOffset }]],
+    [lineOffset],
+  );
 
   const components = useMemo<Components>(
     () => ({

@@ -30,6 +30,14 @@ export default function ViewMenu({ settings, onChange }: Props) {
         />
         Preview tabs
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.showOutline}
+          onChange={(e) => onChange({ showOutline: e.target.checked })}
+        />
+        Outline
+      </label>
       <hr />
       <label>
         <input

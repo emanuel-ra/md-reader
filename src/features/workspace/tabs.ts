@@ -15,9 +15,17 @@ export interface WorkspaceState {
   workspace: Workspace | null;
   tabs: Tab[];
   activePath: string | null;
-  /** A heading to scroll to once `path` is shown. `id` changes on every jump. */
-  jump: { path: string; anchor: string; id: number } | null;
+  /** A heading or line to scroll to once `path` is shown. `id` changes on every jump. */
+  jump: Jump | null;
   error: string | null;
+}
+
+export interface Jump {
+  path: string;
+  anchor: string | null;
+  /** 1-based line in the file, from search results and backlinks. */
+  line: number | null;
+  id: number;
 }
 
 export const initialState: WorkspaceState = {
@@ -46,6 +54,7 @@ export type Action =
       /** Keep the tab the user came from, such as when following a link. */
       keepActive: boolean;
       anchor: string | null;
+      line: number | null;
     }
   | { type: "tabReloaded"; doc: MarkdownDocument }
   | { type: "tabFailed"; path: string; error: string }
@@ -91,7 +100,7 @@ function updateTab(state: WorkspaceState, path: string, changes: Partial<Tab>): 
 }
 
 function openTab(state: WorkspaceState, action: Extract<Action, { type: "tabOpened" }>): WorkspaceState {
-  const { doc, mode, keepActive, anchor } = action;
+  const { doc, mode, keepActive, anchor, line } = action;
   // Pin the source first, so the new preview does not replace it.
   let tabs = keepActive ? state.tabs.map((t) => (t.path === state.activePath ? { ...t, preview: false } : t)) : state.tabs;
   const existing = tabs.findIndex((t) => t.path === doc.path);
@@ -115,7 +124,7 @@ function openTab(state: WorkspaceState, action: Extract<Action, { type: "tabOpen
     }
   }
 
-  const jump = anchor ? { path: doc.path, anchor, id: (state.jump?.id ?? 0) + 1 } : state.jump;
+  const jump = anchor || line ? { path: doc.path, anchor, line, id: (state.jump?.id ?? 0) + 1 } : state.jump;
   return { ...state, tabs, activePath: doc.path, jump, error: null };
 }
 

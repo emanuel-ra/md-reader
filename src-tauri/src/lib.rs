@@ -1,5 +1,7 @@
+mod backlinks;
 mod commands;
 mod document;
+mod search;
 mod tree;
 mod watcher;
 
@@ -27,6 +29,8 @@ pub fn run() {
             commands::take_startup_path,
             commands::read_image,
             commands::find_image,
+            commands::search_folder,
+            commands::backlinks,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

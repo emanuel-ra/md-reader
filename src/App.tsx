@@ -1,11 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import MarkdownView from "./features/document/MarkdownView";
-import { buildWikiIndex, scrollToAnchor } from "./features/document/links";
+import { buildWikiIndex, scrollToAnchor, scrollToLine } from "./features/document/links";
+import Backlinks from "./features/navigation/Backlinks";
+import Outline from "./features/navigation/Outline";
+import QuickOpen from "./features/navigation/QuickOpen";
 import RecentList from "./features/recent/RecentList";
 import ViewMenu from "./features/settings/ViewMenu";
 import { useSettings } from "./features/settings/useSettings";
 import OpenMenu from "./features/workspace/OpenMenu";
-import Sidebar from "./features/workspace/Sidebar";
+import Sidebar, { type SidebarView } from "./features/workspace/Sidebar";
 import TabBar from "./features/workspace/TabBar";
 import { useWorkspace } from "./features/workspace/useWorkspace";
 import type { TreeNode } from "./platform/files";
@@ -20,7 +23,18 @@ export default function App() {
     useWorkspace(settings);
   const { workspace, tabs, activePath, jump, error } = state;
   const active = tabs.find((t) => t.path === activePath) ?? null;
-  const wikiIndex = useMemo(() => buildWikiIndex(workspace ? filePaths(workspace.tree) : []), [workspace]);
+  const files = useMemo(() => (workspace ? filePaths(workspace.tree) : []), [workspace]);
+  const wikiIndex = useMemo(() => buildWikiIndex(files), [files]);
+
+  const [sidebarView, setSidebarView] = useState<SidebarView>("files");
+  const [searchRequest, setSearchRequest] = useState(0);
+  const [quickOpen, setQuickOpen] = useState(false);
+
+  /** Opens a search result or backlink at its line, keeping the current tab. */
+  const openAtLine = useCallback(
+    (path: string, line: number) => void openTab(path, "preview", { keepActive: true, line }),
+    [openTab],
+  );
 
   // Each tab keeps its scroll position.
   const contentRef = useRef<HTMLDivElement>(null);
@@ -30,7 +44,9 @@ export default function App() {
   }, [activePath]);
   // Runs after the effect above, so a link's heading wins over the saved position.
   useLayoutEffect(() => {
-    if (jump && jump.path === activePath) scrollToAnchor(jump.anchor);
+    if (!jump || jump.path !== activePath) return;
+    if (jump.line) scrollToLine(jump.line);
+    else if (jump.anchor) scrollToAnchor(jump.anchor);
     // Only on a new jump, not whenever the active tab changes.
   }, [jump]);
   useEffect(() => {
@@ -38,9 +54,9 @@ export default function App() {
     for (const path of scrollPositions.current.keys()) if (!open.has(path)) scrollPositions.current.delete(path);
   }, [tabs]);
 
-  const tabsRef = useRef({ tabs, activePath, settings });
+  const tabsRef = useRef({ tabs, activePath, settings, hasWorkspace: workspace !== null });
   useEffect(() => {
-    tabsRef.current = { tabs, activePath, settings };
+    tabsRef.current = { tabs, activePath, settings, hasWorkspace: workspace !== null };
   });
 
   useEffect(() => {
@@ -59,6 +75,14 @@ export default function App() {
       if (key === "o") {
         e.preventDefault();
         void (e.shiftKey ? pickWorkspace() : pickFile());
+      } else if (key === "p" && !e.shiftKey && current.hasWorkspace) {
+        e.preventDefault();
+        setQuickOpen(true);
+      } else if ((key === "f" || key === "e") && e.shiftKey && current.hasWorkspace) {
+        e.preventDefault();
+        updateSettings({ showSidebar: true });
+        setSidebarView(key === "f" ? "search" : "files");
+        if (key === "f") setSearchRequest((n) => n + 1);
       } else if (key === "n" && e.shiftKey) {
         e.preventDefault();
         void newWindow();
@@ -127,7 +151,18 @@ export default function App() {
       </header>
 
       <div className="workspace">
-        {showSidebar && <Sidebar key={workspace.root} workspace={workspace} activePath={activePath} onOpen={openTab} />}
+        {showSidebar && (
+          <Sidebar
+            key={workspace.root}
+            workspace={workspace}
+            activePath={activePath}
+            view={sidebarView}
+            searchRequest={searchRequest}
+            onViewChange={setSidebarView}
+            onOpen={openTab}
+            onOpenLine={openAtLine}
+          />
+        )}
         <div className="main">
           {showTabs && <TabBar tabs={tabs} activePath={activePath} onActivate={activate} onPin={pin} onClose={close} />}
           {(error ?? active?.error) && (
@@ -135,31 +170,45 @@ export default function App() {
               {error ?? active?.error}
             </p>
           )}
-          <div
-            className="content"
-            ref={contentRef}
-            onScroll={(e) => {
-              if (activePath) scrollPositions.current.set(activePath, e.currentTarget.scrollTop);
-            }}
-          >
-            {active ? (
-              <MarkdownView
-                content={active.content}
-                path={active.path}
-                root={workspace?.root ?? null}
-                wikiIndex={wikiIndex}
-                onOpenFile={followLink}
-              />
-            ) : (
-              <p className="empty">
-                {settings.showSidebar
-                  ? "Choose a file from the sidebar."
-                  : "Show the sidebar (Ctrl/Cmd + B) to choose a file."}
-              </p>
-            )}
+          <div className="reader">
+            <div
+              className="content"
+              ref={contentRef}
+              onScroll={(e) => {
+                if (activePath) scrollPositions.current.set(activePath, e.currentTarget.scrollTop);
+              }}
+            >
+              {active ? (
+                <>
+                  <MarkdownView
+                    content={active.content}
+                    path={active.path}
+                    root={workspace?.root ?? null}
+                    wikiIndex={wikiIndex}
+                    onOpenFile={followLink}
+                  />
+                  {workspace && <Backlinks path={active.path} onOpen={openAtLine} />}
+                </>
+              ) : (
+                <p className="empty">
+                  {settings.showSidebar
+                    ? "Choose a file from the sidebar."
+                    : "Show the sidebar (Ctrl/Cmd + B) to choose a file."}
+                </p>
+              )}
+            </div>
+            {active && settings.showOutline && <Outline contentRef={contentRef} content={active.content} />}
           </div>
         </div>
       </div>
+      {quickOpen && workspace && (
+        <QuickOpen
+          root={workspace.root}
+          files={files}
+          onOpen={(path, newTab) => void openTab(path, newTab ? "pinned" : "preview")}
+          onClose={() => setQuickOpen(false)}
+        />
+      )}
     </div>
   );
 }

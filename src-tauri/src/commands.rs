@@ -16,7 +16,9 @@ use notify::RecommendedWatcher;
 use tauri::{AppHandle, State, WebviewWindowBuilder, Window, ipc::Response};
 
 use crate::{
+    backlinks::{Backlink, find_backlinks},
     document::{Document, load_document},
+    search::{SearchResults, search},
     tree::{Workspace, find_by_name, scan_workspace},
     watcher::{watch_file, watch_folder},
 };
@@ -239,6 +241,37 @@ pub async fn find_image(
     })
     .await
     .map_err(|e| format!("Could not look for the image: {e}"))
+}
+
+/// Searches the text of the open folder's Markdown files.
+#[tauri::command]
+pub async fn search_folder(
+    query: String,
+    case_sensitive: bool,
+    window: Window,
+    windows: State<'_, OpenWindows>,
+) -> Result<SearchResults, String> {
+    let root = windows.folder(window.label())?;
+    tauri::async_runtime::spawn_blocking(move || search(&root, &query, case_sensitive))
+        .await
+        .map_err(|e| format!("Could not search the folder: {e}"))
+}
+
+/// Lists the notes in the open folder that link to `path`.
+#[tauri::command]
+pub async fn backlinks(
+    path: PathBuf,
+    window: Window,
+    windows: State<'_, OpenWindows>,
+) -> Result<Vec<Backlink>, String> {
+    let root = windows.folder(window.label())?;
+    let target = resolve(&path)?;
+    if !target.starts_with(&root) {
+        return Err("MD Reader only reads files inside the open folder.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || find_backlinks(&root, &target))
+        .await
+        .map_err(|e| format!("Could not look for backlinks: {e}"))
 }
 
 static NEXT_WINDOW: AtomicU32 = AtomicU32::new(1);

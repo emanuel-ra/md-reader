@@ -57,6 +57,28 @@ export function scrollToAnchor(id: string): void {
   (document.getElementById(id) ?? document.getElementById(slug))?.scrollIntoView();
 }
 
+/**
+ * Scrolls to the block that starts closest before `line` and briefly
+ * highlights it. Blocks carry their source line in `data-line`.
+ */
+export function scrollToLine(line: number): void {
+  let best: HTMLElement | null = null;
+  let bestLine = 0;
+  for (const element of document.querySelectorAll<HTMLElement>(".document [data-line]")) {
+    const start = Number(element.dataset.line);
+    // On a tie, the later element is the more nested one, such as a list item.
+    if (start <= line && start >= bestLine) {
+      best = element;
+      bestLine = start;
+    }
+  }
+  if (!best) return;
+  best.scrollIntoView({ block: "center" });
+  best.classList.remove("flash");
+  void best.offsetWidth; // Restarts the animation if it is already running.
+  best.classList.add("flash");
+}
+
 export function basename(path: string): string {
   return path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 }

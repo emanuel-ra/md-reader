@@ -20,6 +20,10 @@
 | Callouts | GitHub alerts (`> [!NOTE]`) and Obsidian callouts, with custom titles and folding (`[!faq]-`) |
 | Local images | Relative (`img/a.png`) and root (`/img/a.png`) paths, inside the open folder or next to the open file. If the path doesn't match, the image is looked up by name, as Obsidian stores attachments in their own folder |
 | Wikilinks | `[[Note]]`, `[[Note\|text]]`, `[[Note#Heading]]`, resolved by name anywhere in the folder. Links to missing notes are dimmed. `![[image.png\|300]]` embeds an image; `![[Note]]` becomes a link |
+| Quick open | `Ctrl/Cmd + P` finds a file by typing part of its path. `Ctrl/Cmd + Enter` opens it in a new tab |
+| Search in files | `Ctrl/Cmd + Shift + F` opens the Search view in the sidebar. Clicking a result opens the file at that line and highlights it. `Ctrl/Cmd + Shift + E` goes back to Files |
+| Outline | The document's headings beside it, with the current section highlighted. Hidden in narrow windows and for documents with fewer than two headings. Can be switched off in View |
+| Backlinks | "Linked from" at the end of a note lists the notes that link to it, through wikilinks or Markdown links. Updates when files change |
 | Sessions | Each recent folder remembers its tabs. At launch, the main window reopens the last folder or file (can be switched off in View) |
 
 `.mdx` files are read as plain Markdown. Their JSX is not executed.
@@ -51,7 +55,7 @@
 2. ~~Sidebar tree and tabs (each can be switched off), preview tabs, links between local files~~ (done, checked by hand on macOS: pending)
 3. ~~Open a folder in a new window, recent workspaces, restore the last session~~ (done, checked by hand on macOS: pending)
 4. ~~Frontmatter, callouts and GitHub alerts, relative images, `[[wikilinks]]` and embeds~~ (done, checked by hand on macOS: pending)
-5. Quick open, search across files, outline, backlinks
+5. ~~Quick open, search across files, outline, backlinks~~ (done, checked by hand on macOS: pending)
 
 **Later**
 

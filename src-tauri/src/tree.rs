@@ -54,7 +54,7 @@ pub fn scan_workspace(root: &Path) -> Workspace {
 
 /// Follows `.gitignore` even outside a Git repository, and never follows
 /// symbolic links, which can point outside the folder or loop.
-fn list_markdown_files(root: &Path, max: usize) -> (Vec<PathBuf>, bool) {
+pub fn list_markdown_files(root: &Path, max: usize) -> (Vec<PathBuf>, bool) {
     let mut files = Vec::new();
     for path in walk_files(root).filter(|p| is_markdown(p)) {
         if files.len() == max {

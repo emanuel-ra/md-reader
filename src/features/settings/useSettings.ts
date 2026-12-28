@@ -5,12 +5,14 @@ export interface Settings {
   showTabs: boolean;
   /** A single click opens a temporary tab, which the next one replaces. */
   previewTabs: boolean;
+  /** The list of headings beside the document. */
+  showOutline: boolean;
   /** The main window reopens the most recent folder or file at launch. */
   reopenLast: boolean;
 }
 
 const STORAGE_KEY = "md-reader:settings";
-const DEFAULTS: Settings = { showSidebar: true, showTabs: true, previewTabs: true, reopenLast: true };
+const DEFAULTS: Settings = { showSidebar: true, showTabs: true, previewTabs: true, showOutline: true, reopenLast: true };
 
 // Settings are a convenience: if storage is unavailable, the defaults apply.
 function load(): Settings {

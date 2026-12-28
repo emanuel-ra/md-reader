@@ -40,7 +40,11 @@ export function useWorkspace(settings: Settings) {
 
   /** Opens a file of the open folder in a tab. Shows any error. */
   const openTab = useCallback(
-    async (path: string, how: OpenHow, options: { keepActive?: boolean; anchor?: string | null } = {}) => {
+    async (
+      path: string,
+      how: OpenHow,
+      options: { keepActive?: boolean; anchor?: string | null; line?: number | null } = {},
+    ) => {
       const mode = tabMode(how);
       try {
         const doc = await readFile(path);
@@ -50,6 +54,7 @@ export function useWorkspace(settings: Settings) {
           mode,
           keepActive: (options.keepActive ?? false) && mode !== "replace",
           anchor: options.anchor ?? null,
+          line: options.line ?? null,
         });
       } catch (e) {
         dispatch({ type: "failed", error: String(e) });
@@ -67,7 +72,14 @@ export function useWorkspace(settings: Settings) {
     for (const tab of tabs) {
       try {
         const doc = await readFile(tab.path);
-        dispatch({ type: "tabOpened", doc, mode: tabMode(tab.preview ? "preview" : "pinned"), keepActive: false, anchor: null });
+        dispatch({
+          type: "tabOpened",
+          doc,
+          mode: tabMode(tab.preview ? "preview" : "pinned"),
+          keepActive: false,
+          anchor: null,
+          line: null,
+        });
         restored = true;
       } catch {
         // Deleted or moved since: skip it.

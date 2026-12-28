@@ -11,9 +11,14 @@ export interface Frontmatter {
 const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /** Splits YAML frontmatter from the document body. */
-export function splitFrontmatter(content: string): { frontmatter: Frontmatter | null; body: string } {
+export function splitFrontmatter(content: string): {
+  frontmatter: Frontmatter | null;
+  body: string;
+  /** Lines removed from the top, to map body lines back to file lines. */
+  lineOffset: number;
+} {
   const match = FRONTMATTER.exec(content);
-  if (!match) return { frontmatter: null, body: content };
+  if (!match) return { frontmatter: null, body: content, lineOffset: 0 };
   const raw = match[1];
   let properties: Record<string, unknown> | null = null;
   try {
@@ -23,7 +28,8 @@ export function splitFrontmatter(content: string): { frontmatter: Frontmatter | 
   } catch {
     // Shown as raw text instead.
   }
-  return { frontmatter: { raw, properties }, body: content.slice(match[0].length) };
+  const lineOffset = match[0].split("\n").length - 1;
+  return { frontmatter: { raw, properties }, body: content.slice(match[0].length), lineOffset };
 }
 
 /** Lists become several values; nested objects are shown as JSON. */

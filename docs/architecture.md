@@ -67,6 +67,13 @@ If a reload fails, the last content stays on screen and the error is shown above
 - `features/recent/recent.ts` keeps up to 10 recent entries in `localStorage`. Each folder entry stores its tabs. `useWorkspace` reads them before opening the folder, because opening it saves the new, empty tab list over them.
 - At launch, only the `main` window reopens the most recent entry, quietly: one that no longer exists is removed without an error.
 
+## Navigation
+
+- Quick open matches the folder's file list in the UI (`navigation/fuzzy.ts`). File names rank above folders, and consecutive letters and word starts rank higher.
+- Search and backlinks run in Rust (`search.rs`, `backlinks.rs`), which read the files on a background thread. Search stops at 1000 matches and 50 per file, and skips files over 5 MB.
+- To jump to a line, `rehypeSourceLines` marks each rendered block with the file line it starts on. `scrollToLine` scrolls to the closest block at or before the line and highlights it.
+- Backlinks resolve links with the same rules as the UI (decision 13), so a link that opens a note also counts as a backlink to it. They are fetched again a second after any file in the folder changes.
+
 ## Security model
 
 Opened files are untrusted.

@@ -24,10 +24,11 @@ There are no frontend tests and no JS linter; `tsc` is strict and rejects unused
 - `document/`: rendering and link handling.
 - `workspace/`: tabs, sidebar, and the `useWorkspace` hook.
 - `settings/`: the View menu and settings saved in `localStorage`.
+- `navigation/`: quick open (`fuzzy.ts`), the Search view, the outline and backlinks.
 - `recent/`: recent folders and files, and each folder's saved tabs, in `localStorage`. All windows share it; `useRecent` updates on changes from any window.
 - `src/ui/`: shared components that belong to no feature, such as `Menu`.
 
-Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonical path returned by Rust, so never compare against a path the UI built itself.
+Tab state is a pure reducer in `workspace/tabs.ts`. A `jump` in that state scrolls to a heading or to a file line; lines work because `rehypeSourceLines` puts `data-line` on rendered blocks, offset by the frontmatter that `splitFrontmatter` removed. Tab identity is the canonical path returned by Rust, so never compare against a path the UI built itself.
 
 **Platform boundary:** `src/platform/` is the only place that imports `@tauri-apps/*`. Components and hooks use its wrappers. Event wrappers (`onFileChanged`, `onFileDropped`) return a synchronous cleanup function, so they can be returned directly from `useEffect`.
 
@@ -42,6 +43,7 @@ Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonica
 - A workspace watches its root recursively and skips hidden folders and `node_modules`.
 - Rust emits `file-changed` (payload: the path) and `tree-changed` (no payload) only to the owning window. The platform wrappers listen on the current window, not globally.
 - `useWorkspace` reloads only paths that are open in a tab, debouncing per path, because one save fires several events. It lists the folder again after `tree-changed`.
+- `search.rs` and `backlinks.rs` read every Markdown file in the folder on a background thread, with caps on files, sizes and matches. `backlinks.rs` must resolve links exactly like `src/features/document/links.ts`; change both together.
 - The workspace listing (`tree.rs`) follows `.gitignore`, never follows symlinks, and stops at `MAX_FILES`.
 - Commands return `Result<_, String>`; the error string is shown to the user as is.
 
