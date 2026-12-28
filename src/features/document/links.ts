@@ -88,3 +88,62 @@ function decode(text: string): string {
     return text;
   }
 }
+
+export type ImageTarget =
+  | { kind: "remote"; url: string }
+  /** `path` is the first place to look; `name` finds it elsewhere in the folder. */
+  | { kind: "local"; path: string; name: string }
+  | { kind: "none" };
+
+/**
+ * Works out where an image comes from. Local images are read through Rust,
+ * which only reads image files inside the open folder.
+ */
+export function resolveImage(src: string, fromPath: string, root: string | null): ImageTarget {
+  if (/^https:/i.test(src)) return { kind: "remote", url: src };
+  if (ANY_SCHEME.test(src) || src.startsWith("//") || !src) return { kind: "none" };
+  const name = decode(src.split(/[?#]/)[0]);
+  if (name.startsWith("/")) return root ? { kind: "local", path: joinPath(root, name), name } : { kind: "none" };
+  return { kind: "local", path: joinPath(dirname(fromPath), name), name };
+}
+
+/** Markdown files by lowercase name without extension, for resolving `[[wikilinks]]`. */
+export type WikiIndex = Map<string, string[]>;
+
+export function buildWikiIndex(paths: string[]): WikiIndex {
+  const index: WikiIndex = new Map();
+  for (const path of paths) {
+    const key = withoutMarkdownExtension(basename(path)).toLowerCase();
+    index.set(key, [...(index.get(key) ?? []), path]);
+  }
+  return index;
+}
+
+/**
+ * Resolves `Note`, `folder/Note`, `Note.md` or `Note#Heading` the way Obsidian
+ * does: by name anywhere in the workspace, preferring the linking document's
+ * folder, then the shortest path. Returns "none" when nothing matches.
+ */
+export function resolveWikilink(target: string, fromPath: string, index: WikiIndex): LinkTarget {
+  const hashAt = target.indexOf("#");
+  const page = (hashAt < 0 ? target : target.slice(0, hashAt)).trim().replace(/\\/g, "/");
+  const anchor = hashAt < 0 ? null : target.slice(hashAt + 1).trim() || null;
+  if (!page) return anchor ? { kind: "anchor", id: anchor } : { kind: "none" };
+
+  const wanted = withoutMarkdownExtension(page).toLowerCase();
+  const candidates = (index.get(basename(wanted)) ?? []).filter((path) => {
+    const normalized = withoutMarkdownExtension(path.replace(/\\/g, "/")).toLowerCase();
+    return !wanted.includes("/") || normalized.endsWith(`/${wanted}`);
+  });
+  if (candidates.length === 0) return { kind: "none" };
+
+  const folder = dirname(fromPath);
+  const best =
+    candidates.find((path) => dirname(path) === folder) ??
+    candidates.reduce((a, b) => (b.length < a.length ? b : a));
+  return { kind: "file", path: best, anchor };
+}
+
+function withoutMarkdownExtension(name: string): string {
+  return isMarkdownPath(name) ? name.replace(/\.[^./\\]+$/, "") : name;
+}

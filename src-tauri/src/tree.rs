@@ -55,22 +55,54 @@ pub fn scan_workspace(root: &Path) -> Workspace {
 /// Follows `.gitignore` even outside a Git repository, and never follows
 /// symbolic links, which can point outside the folder or loop.
 fn list_markdown_files(root: &Path, max: usize) -> (Vec<PathBuf>, bool) {
-    let walker = WalkBuilder::new(root)
+    let mut files = Vec::new();
+    for path in walk_files(root).filter(|p| is_markdown(p)) {
+        if files.len() == max {
+            return (files, true);
+        }
+        files.push(path);
+    }
+    (files, false)
+}
+
+fn walk_files(root: &Path) -> impl Iterator<Item = PathBuf> {
+    WalkBuilder::new(root)
         .follow_links(false)
         .require_git(false)
         .filter_entry(|entry| entry.depth() == 0 || !is_ignored_name(entry.file_name()))
-        .build();
+        .build()
+        .flatten()
+        .filter(|entry| entry.file_type().is_some_and(|t| t.is_file()))
+        .map(|entry| entry.into_path())
+}
 
-    let mut files = Vec::new();
-    for entry in walker.flatten() {
-        if entry.file_type().is_some_and(|t| t.is_file()) && is_markdown(entry.path()) {
-            if files.len() == max {
-                return (files, true);
-            }
-            files.push(entry.into_path());
-        }
+/// Finds a file by name, or by the end of its path (`attachments/photo.png`),
+/// ignoring case, as Obsidian does for embeds. Prefers a file in `near`, then
+/// the one closest to the root. Names that try to leave the folder match nothing.
+pub fn find_by_name(root: &Path, name: &str, near: &Path, accept: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let wanted: Vec<String> = Path::new(name)
+        .components()
+        .map(|c| match c {
+            std::path::Component::Normal(part) => Some(part.to_string_lossy().to_lowercase()),
+            _ => None,
+        })
+        .collect::<Option<_>>()?;
+    if wanted.is_empty() {
+        return None;
     }
-    (files, false)
+
+    walk_files(root)
+        .filter(|path| accept(path))
+        .filter(|path| {
+            let parts: Vec<String> = path
+                .strip_prefix(root)
+                .unwrap_or(path)
+                .iter()
+                .map(|p| p.to_string_lossy().to_lowercase())
+                .collect();
+            parts.ends_with(&wanted)
+        })
+        .min_by_key(|path| (path.parent() != Some(near), path.components().count()))
 }
 
 #[derive(Default)]
@@ -164,6 +196,24 @@ mod tests {
         assert_eq!(guide[0].path, root.join("guide").join("intro.md").to_string_lossy());
         assert!(workspace.tree[1].children.is_none());
         assert!(!workspace.truncated);
+    }
+
+    #[test]
+    fn finds_attachments_by_name_preferring_nearby_and_shallow() {
+        let root = temp_folder("find");
+        for file in ["notes/a.md", "notes/photo.png", "deep/x/photo.png", "attachments/Diagram.PNG", ".hidden/secret.png"] {
+            touch(&root, file);
+        }
+        let any = |_: &Path| true;
+        let notes = root.join("notes");
+        let deep = root.join("deep").join("x");
+        assert_eq!(find_by_name(&root, "photo.png", &notes, any), Some(notes.join("photo.png")));
+        assert_eq!(find_by_name(&root, "photo.png", &deep, any), Some(deep.join("photo.png")));
+        assert_eq!(find_by_name(&root, "diagram.png", &notes, any), Some(root.join("attachments/Diagram.PNG")));
+        assert_eq!(find_by_name(&root, "x/photo.png", &notes, any), Some(deep.join("photo.png")));
+        assert_eq!(find_by_name(&root, "secret.png", &notes, any), None);
+        assert_eq!(find_by_name(&root, "../photo.png", &notes, any), None);
+        assert_eq!(find_by_name(&root, "/etc/hosts", &notes, any), None);
     }
 
     #[test]

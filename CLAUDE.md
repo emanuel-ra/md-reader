@@ -49,11 +49,12 @@ Tab state is a pure reducer in `workspace/tabs.ts`. Tab identity is the canonica
 
 - `MarkdownView` relies on react-markdown not rendering embedded HTML; don't add `rehype-raw` or similar without sanitizing.
 - Links never navigate the webview. `resolveLink` in `src/features/document/links.ts` decides what each one does: `#` links scroll, `http(s)`/`mailto` open externally, and relative or `/root` Markdown links open in a tab. Anything else is ignored. Rust still scope-checks the resolved path.
-- The CSP in `src-tauri/tauri.conf.json` only allows images from the app itself, `data:` and `https:`. Relative local images don't work yet (listed in the README's to-do).
+- The CSP in `src-tauri/tauri.conf.json` only allows images from the app itself, `data:`, `blob:` and `https:`. Local images go through Rust's `read_image`, which only reads image extensions under the window's image root (the folder, or the open file's folder), and capped at 25 MB. `LocalImage` turns the bytes into a `blob:` URL. Don't enable Tauri's asset protocol instead: it would expose every file type.
+- Custom Markdown syntax is handled by remark plugins in `src/features/document/` (`remarkCallouts`, `remarkWikilinks`) that only set element names, classes and `data-*` attributes. Frontmatter is split off before rendering and parsed with `yaml`, which never runs code.
 
 ## Changes that touch several files
 
-- **Supported extensions:** `MARKDOWN_EXTENSIONS` in `src-tauri/src/document.rs` and in `src/markdown.ts`.
+- **Supported extensions:** `MARKDOWN_EXTENSIONS` in `src-tauri/src/document.rs` and in `src/markdown.ts`. Images: `IMAGE_EXTENSIONS` in `src-tauri/src/commands.rs` and `IMAGE_TYPES` in `src/markdown.ts`.
 - **New Rust command:** register it in `generate_handler!` in `lib.rs` and wrap it in `src/platform/`.
 - **New Tauri or plugin API:** usually needs a permission in `src-tauri/capabilities/default.json`; plugins must also be registered in `run()`.
 - **App version:** `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.

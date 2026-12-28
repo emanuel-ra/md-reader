@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import MarkdownView from "./features/document/MarkdownView";
-import { scrollToAnchor } from "./features/document/links";
+import { buildWikiIndex, scrollToAnchor } from "./features/document/links";
 import RecentList from "./features/recent/RecentList";
 import ViewMenu from "./features/settings/ViewMenu";
 import { useSettings } from "./features/settings/useSettings";
@@ -8,6 +8,11 @@ import OpenMenu from "./features/workspace/OpenMenu";
 import Sidebar from "./features/workspace/Sidebar";
 import TabBar from "./features/workspace/TabBar";
 import { useWorkspace } from "./features/workspace/useWorkspace";
+import type { TreeNode } from "./platform/files";
+
+function filePaths(nodes: TreeNode[]): string[] {
+  return nodes.flatMap((node) => (node.children ? filePaths(node.children) : [node.path]));
+}
 
 export default function App() {
   const [settings, updateSettings] = useSettings();
@@ -15,6 +20,7 @@ export default function App() {
     useWorkspace(settings);
   const { workspace, tabs, activePath, jump, error } = state;
   const active = tabs.find((t) => t.path === activePath) ?? null;
+  const wikiIndex = useMemo(() => buildWikiIndex(workspace ? filePaths(workspace.tree) : []), [workspace]);
 
   // Each tab keeps its scroll position.
   const contentRef = useRef<HTMLDivElement>(null);
@@ -141,6 +147,7 @@ export default function App() {
                 content={active.content}
                 path={active.path}
                 root={workspace?.root ?? null}
+                wikiIndex={wikiIndex}
                 onOpenFile={followLink}
               />
             ) : (

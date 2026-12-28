@@ -100,3 +100,23 @@ Each recent folder remembers its tabs in `localStorage`, and at launch the main 
 | Reopen every window that was open at quit | Telling "the user closed this window" apart from "the app is quitting" depends on the order the system closes windows, which differs between macOS and Windows |
 
 **Cost:** after quitting with several windows open, only the most recently opened one comes back.
+
+## 12. Read local images through a Rust command
+
+**Date:** 2026-12-28. **Status:** accepted
+
+Documents show local images through `read_image`, which returns the bytes. The UI turns them into `blob:` URLs, and the CSP allows `blob:` images.
+
+| Option | Why not |
+|---|---|
+| Tauri's asset protocol with the folder in its scope | Lets the webview load any file type in the folder, and needs a second scope kept in sync with the one in decision 9 |
+
+**Cost:** images pass through IPC, and the scope check is ours to maintain. Images in a single file's folder (and below it) are allowed, so a file in `Downloads` can show images from anywhere under `Downloads`.
+
+## 13. Obsidian syntax alongside standard Markdown
+
+**Date:** 2026-12-28. **Status:** accepted
+
+Standard links resolve the standard way: relative to the document, or from the root for `/path`. Wikilinks resolve the Obsidian way: by name anywhere in the folder, preferring the same folder and then the shortest path. The two never overlap, so docs folders are unaffected. `> [!NOTE]` is the same syntax for GitHub alerts and Obsidian callouts, so one plugin handles both.
+
+**Cost:** wikilinks only resolve when a folder is open, because the single-file scope has no file list.

@@ -10,6 +10,13 @@
   --panel: light-dark(#f4f6f8, #1f242a);
   --accent: light-dark(#0b66c3, #6cb2ff);
   --danger: light-dark(#a11d1d, #ffa3a3);
+  /* Callouts and GitHub alerts */
+  --callout-note: light-dark(#0969da, #4493f8);
+  --callout-tip: light-dark(#1a7f37, #3fb950);
+  --callout-important: light-dark(#8250df, #ab7df8);
+  --callout-warning: light-dark(#9a6700, #d29922);
+  --callout-danger: light-dark(#cf222e, #f85149);
+  --callout-quote: light-dark(#59636e, #9198a1);
   font: 16px/1.65 system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -240,3 +247,47 @@ button:hover { border-color: var(--accent); }
 .document table { border-collapse: collapse; }
 .document :is(th, td) { border: 1px solid var(--border); padding: 0.4rem 0.75rem; }
 .document th { background: var(--panel); }
+
+.frontmatter {
+  margin: 0 0 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.frontmatter summary { padding: 0.4rem 0.8rem; color: var(--muted); cursor: pointer; }
+.frontmatter dl { margin: 0; padding: 0.2rem 0.8rem 0.6rem; display: grid; gap: 0.3rem; }
+.frontmatter dl > div { display: grid; grid-template-columns: minmax(6rem, 12rem) 1fr; gap: 1rem; }
+.frontmatter dt { color: var(--muted); overflow-wrap: anywhere; }
+.frontmatter dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; overflow-wrap: anywhere; }
+.frontmatter pre { margin: 0; border-radius: 0 0 8px 8px; }
+.property-chip { padding: 0 0.5rem; border-radius: 999px; background: var(--panel); }
+
+.callout {
+  --callout: var(--callout-note);
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-left: 3px solid var(--callout);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--callout) 8%, transparent);
+  color: var(--text);
+}
+.callout-tip { --callout: var(--callout-tip); }
+.callout-important { --callout: var(--callout-important); }
+.callout-warning { --callout: var(--callout-warning); }
+.callout-danger { --callout: var(--callout-danger); }
+.callout-quote { --callout: var(--callout-quote); }
+.callout > :last-child { margin-bottom: 0; }
+.callout-title { margin: 0 0 0.3rem; font-weight: 600; color: var(--callout); }
+details.callout > summary { cursor: pointer; }
+details.callout:not([open]) > .callout-title { margin-bottom: 0; }
+
+.document .wikilink-unresolved { color: var(--muted); text-decoration-style: dashed; cursor: default; }
+.image-missing {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.image-loading { display: inline-block; width: 1px; min-height: 1.5rem; }

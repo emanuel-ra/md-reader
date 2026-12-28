@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { imageType } from "../markdown";
 
 export interface MarkdownDocument {
   path: string;
@@ -41,6 +42,17 @@ export function openFolder(path: string): Promise<Workspace> {
 /** Lists the open folder again, without changing what is watched. */
 export function readFolder(): Promise<Workspace> {
   return invoke<Workspace>("read_folder");
+}
+
+/** Reads an image inside the open folder, or next to the open file. */
+export async function readImage(path: string): Promise<Blob> {
+  const bytes = await invoke<ArrayBuffer>("read_image", { path });
+  return new Blob([bytes], { type: imageType(path) });
+}
+
+/** Finds an image by file name, preferring one in the folder `near`. */
+export function findImage(name: string, near: string): Promise<string | null> {
+  return invoke<string | null>("find_image", { name, near });
 }
 
 /** Calls `handler` with the path of each Markdown file that changes. Returns the cleanup. */

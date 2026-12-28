@@ -29,5 +29,4 @@ Markdown file reader for Windows and macOS. Tauri 2 + React + TypeScript.
 
 ## To do
 
-- Local images with relative paths
 - Table of contents, Mermaid and opening files by double-click

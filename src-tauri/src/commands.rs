@@ -3,6 +3,8 @@
 
 use std::{
     collections::HashMap,
+    ffi::OsStr,
+    fs,
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard,
@@ -11,11 +13,11 @@ use std::{
 };
 
 use notify::RecommendedWatcher;
-use tauri::{AppHandle, State, WebviewWindowBuilder, Window};
+use tauri::{AppHandle, State, WebviewWindowBuilder, Window, ipc::Response};
 
 use crate::{
     document::{Document, load_document},
-    tree::{Workspace, scan_workspace},
+    tree::{Workspace, find_by_name, scan_workspace},
     watcher::{watch_file, watch_folder},
 };
 
@@ -33,6 +35,25 @@ impl Scope {
             Scope::Folder(root) => path.starts_with(root),
         }
     }
+
+    /// Images may be anywhere in the open folder, or next to the open file and
+    /// in the folders below it.
+    fn image_root(&self) -> Option<&Path> {
+        match self {
+            Scope::File(file) => file.parent(),
+            Scope::Folder(root) => Some(root),
+        }
+    }
+}
+
+/// Keep in sync with `IMAGE_TYPES` in `src/markdown.ts`.
+const IMAGE_EXTENSIONS: [&str; 9] = ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp", "ico"];
+const MAX_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
+
+fn is_image(path: &Path) -> bool {
+    path.extension()
+        .and_then(OsStr::to_str)
+        .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
 }
 
 struct WindowState {
@@ -71,6 +92,15 @@ impl OpenWindows {
             Some(Scope::Folder(root)) => Ok(root.clone()),
             _ => Err("No folder is open.".into()),
         }
+    }
+
+    fn image_root(&self, label: &str) -> Result<Option<PathBuf>, String> {
+        Ok(self
+            .lock()?
+            .open
+            .get(label)
+            .and_then(|w| w.scope.image_root())
+            .map(Path::to_path_buf))
     }
 
     fn set_startup_path(&self, label: &str, path: PathBuf) -> Result<(), String> {
@@ -170,6 +200,47 @@ pub async fn read_folder(
     scan(root).await
 }
 
+/// Reads an image a document shows. Returns raw bytes, which the UI turns
+/// into a `blob:` URL. Only images inside the window's image root are read.
+#[tauri::command]
+pub async fn read_image(
+    path: PathBuf,
+    window: Window,
+    windows: State<'_, OpenWindows>,
+) -> Result<Response, String> {
+    let path = dunce::canonicalize(&path).map_err(|e| format!("Could not read the image: {e}"))?;
+    if !is_image(&path) {
+        return Err("This is not a supported image.".into());
+    }
+    let root = windows.image_root(window.label())?;
+    if !root.is_some_and(|root| path.starts_with(root)) {
+        return Err("MD Reader only shows images inside the open folder.".into());
+    }
+    let size = fs::metadata(&path).map_err(|e| format!("Could not read the image: {e}"))?.len();
+    if size > MAX_IMAGE_BYTES {
+        return Err("This image is too large to show.".into());
+    }
+    let bytes = fs::read(&path).map_err(|e| format!("Could not read the image: {e}"))?;
+    Ok(Response::new(bytes))
+}
+
+/// Finds an image by name for `![[embeds]]`, which name a file without its
+/// folder. `near` is the folder of the document that embeds it.
+#[tauri::command]
+pub async fn find_image(
+    name: String,
+    near: PathBuf,
+    window: Window,
+    windows: State<'_, OpenWindows>,
+) -> Result<Option<String>, String> {
+    let Some(root) = windows.image_root(window.label())? else { return Ok(None) };
+    tauri::async_runtime::spawn_blocking(move || {
+        find_by_name(&root, &name, &near, is_image).map(|path| path.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| format!("Could not look for the image: {e}"))
+}
+
 static NEXT_WINDOW: AtomicU32 = AtomicU32::new(1);
 
 /// Opens a new window, like the first one. If `path` is given, the new window
@@ -246,6 +317,16 @@ mod tests {
         let scope = Scope::File(resolve(&root.join("a.md")).unwrap());
         assert!(scope.allows(&resolve(&root.join("a.md")).unwrap()));
         assert!(!scope.allows(&resolve(&root.join("b.md")).unwrap()));
+    }
+
+    #[test]
+    fn images_are_allowed_next_to_a_single_file() {
+        let root = temp_folder("image-root");
+        touch(&root, "doc.md");
+        let file = resolve(&root.join("doc.md")).unwrap();
+        assert_eq!(Scope::File(file).image_root(), Some(root.as_path()));
+        assert_eq!(Scope::Folder(root.clone()).image_root(), Some(root.as_path()));
+        assert!(is_image(Path::new("a/photo.JPG")) && !is_image(Path::new("a/notes.md")) && !is_image(Path::new("id_rsa")));
     }
 
     #[test]
