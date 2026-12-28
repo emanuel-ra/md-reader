@@ -1,4 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
@@ -17,4 +19,19 @@ export function onFileDropped(handler: (path: string) => void): () => void {
 /** Opens the link in the default browser or mail app. */
 export function openExternalUrl(url: string): Promise<void> {
   return openUrl(url);
+}
+
+/** Opens a new app window. With `path`, it opens that file or folder. */
+export function openWindow(path?: string): Promise<void> {
+  return invoke("open_window", { path: path ?? null });
+}
+
+/** The file or folder this window was opened for. Only the first call returns it. */
+export function takeStartupPath(): Promise<string | null> {
+  return invoke<string | null>("take_startup_path");
+}
+
+/** The window created at launch, as opposed to one opened with `openWindow`. */
+export function isMainWindow(): boolean {
+  return getCurrentWebviewWindow().label === "main";
 }
