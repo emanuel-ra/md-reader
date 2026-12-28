@@ -25,7 +25,7 @@ Only `src/platform/` imports `@tauri-apps/*`. The UI can be tested without Tauri
 
 ## 3. Watch the folder, not the file
 
-**Date:** 2026-12-24. **Status:** accepted
+**Date:** 2026-12-24. **Status:** accepted. Extended by decision 10 for workspaces
 
 Many editors save by writing a temporary file and replacing the original, which can break a watcher attached to the file. The app watches the parent folder and filters by file name.
 

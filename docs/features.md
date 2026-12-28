@@ -28,41 +28,54 @@
 
 `.mdx` files are read as plain Markdown. Their JSX is not executed.
 
+## Keyboard shortcuts
+
+`Cmd` on macOS, `Ctrl` on Windows.
+
+| Shortcut | Action |
+|---|---|
+| `Cmd + O` | Open a file |
+| `Cmd + Shift + O` | Open a folder |
+| `Cmd + Shift + N` | New window |
+| `Cmd + P` | Quick open (with a folder open) |
+| `Cmd + Shift + F` | Search in files |
+| `Cmd + Shift + E` | Show the file tree |
+| `Cmd + B` | Show or hide the sidebar |
+| `Cmd + W` | Close the tab |
+| `Ctrl + Tab`, `Ctrl + Shift + Tab` | Next or previous tab |
+| `Cmd + click` on a link or recent entry | Open in a new tab, or a recent entry in a new window |
+
 ## Known limits
 
-- Links to other local files only work when their folder is open.
+- Links to other local files and `[[wikilinks]]` only work when their folder is open.
 - Embedded HTML is shown as text.
+- A folder lists at most 5000 Markdown files.
+- Search stops at 1000 matches, and 50 per file. Search and backlinks skip files over 5 MB.
+- Images over 25 MB are not shown.
+- After quitting with several windows open, only the last folder is reopened.
 
 ## Test status
 
 | Area | How it was checked |
 |---|---|
-| Read files, reject other types, detect saves | Automated Rust tests |
-| Open with the shortcut, render, reload, open a web link | By hand on Linux |
+| Read files, folder listing, scope checks (including symlinks), file watching, search, backlinks, image lookup | Automated Rust tests (`cargo test`, 22 tests) |
+| Link and wikilink resolution, tab reducer, callouts, frontmatter, quick open ranking, source lines | Scripts run by hand during development; not in the repo yet |
+| First version: open, render, reload, web links | By hand on Linux |
+| Workspaces, tabs, windows, Obsidian syntax, navigation | Not checked by hand yet (macOS) |
+| Whether macOS takes `Cmd + W` and `Cmd + P` before the app | Not checked yet. If it does, add an app menu |
 | Windows | It compiles. Features not checked yet |
-| macOS | Not checked yet |
-| Drag and drop, dark theme, mail links | Not checked yet |
 
 ## Planned
 
 **Next**
 
 - Open files by double-click
-
-**In progress: workspaces**
-
-1. ~~Rust side: list a folder, watch it, limit reads to it, one workspace per window~~ (done, no UI yet)
-2. ~~Sidebar tree and tabs (each can be switched off), preview tabs, links between local files~~ (done, checked by hand on macOS: pending)
-3. ~~Open a folder in a new window, recent workspaces, restore the last session~~ (done, checked by hand on macOS: pending)
-4. ~~Frontmatter, callouts and GitHub alerts, relative images, `[[wikilinks]]` and embeds~~ (done, checked by hand on macOS: pending)
-5. ~~Quick open, search across files, outline, backlinks~~ (done, checked by hand on macOS: pending)
+- Frontend tests with Vitest
 
 **Later**
 
 - Embed notes with `![[Note]]` (now a link)
-
 - Restore every window that was open when the app quit, not just the last folder
-
 - Mermaid diagrams and KaTeX math
 - Export to PDF
 
