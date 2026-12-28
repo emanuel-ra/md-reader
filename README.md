@@ -22,11 +22,20 @@ Markdown file reader for Windows and macOS. Tauri 2 + React + TypeScript.
 
 - `src/features/workspace/`: folders, tabs, sidebar, reload on save, drag and drop
 - `src/features/document/`: renders the Markdown and handles links
-- `src/features/settings/`: View menu (sidebar, tabs, preview tabs)
+- `src/features/navigation/`: quick open, search in files, outline, backlinks
+- `src/features/recent/`: recent folders and files, and each folder's saved tabs
+- `src/features/settings/`: View menu and saved settings
+- `src/ui/`: shared components, such as the dropdown menu
 - `src/platform/`: the only place that imports `@tauri-apps/*`
-- `src-tauri/src/`: reads files, lists folders, watches for changes
+- `src-tauri/src/`: reads files and images, lists, watches and searches folders, finds backlinks
 - `src-tauri/capabilities/default.json`: window permissions
+
+## Documentation
+
+- `docs/features.md`: what the app does, shortcuts, limits and plans
+- `docs/architecture.md`: how it works
+- `docs/decisions.md`: why it works that way
 
 ## To do
 
-- Table of contents, Mermaid and opening files by double-click
+- Opening files by double-click, Mermaid and KaTeX. See `docs/features.md`

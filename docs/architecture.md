@@ -8,12 +8,21 @@ React + TypeScript                     Rust (Tauri 2)
 App.tsx          layout, shortcuts, scroll
 features/
   workspace/     tabs reducer, useWorkspace,
-                 Sidebar, TabBar
-  document/      MarkdownView, links
+                 Sidebar, TabBar, OpenMenu
+  document/      MarkdownView, links, plugins,
+                 frontmatter, LocalImage
+  navigation/    QuickOpen, SearchPanel,
+                 Outline, Backlinks
+  recent/        recent list and saved tabs
   settings/      useSettings, ViewMenu
+ui/              Menu
       |
-src/platform/    Tauri adapter  --->   commands: open_file, read_file,
-                                                 open_folder, read_folder
+src/platform/    Tauri adapter  --->   commands:
+                                         files    open_file, read_file
+                                         folders  open_folder, read_folder
+                                         images   read_image, find_image
+                                         search   search_folder, backlinks
+                                         windows  open_window, take_startup_path
                                 <---   events: file-changed, tree-changed
                                        (sent only to the owning window)
                                        per window: scope + watcher
@@ -24,9 +33,9 @@ src/platform/    Tauri adapter  --->   commands: open_file, read_file,
 | Layer | Files | Responsibility |
 |---|---|---|
 | UI | `App.tsx`, components in `src/features/`, `styles.css` | What the user sees |
-| State | `features/workspace/tabs.ts` (pure reducer), `useWorkspace.ts`, `features/settings/useSettings.ts` | Workspace, tabs, errors, reload timing, settings |
+| State | `features/workspace/tabs.ts` (pure reducer), `useWorkspace.ts`, `features/settings/useSettings.ts`, `features/recent/recent.ts` | Workspace, tabs, errors, reload timing, settings, recent list |
 | Platform | `src/platform/` | The only code that imports `@tauri-apps/*` |
-| Core | `src-tauri/src/` | `commands.rs`: per-window scope and commands. `document.rs`: read and validate a file. `tree.rs`: list a workspace. `watcher.rs`: watch and emit events |
+| Core | `src-tauri/src/` | `commands.rs`: per-window scope and commands. `document.rs`: read and validate a file. `tree.rs`: list a workspace and find files by name. `watcher.rs`: watch and emit events. `search.rs`: search file text. `backlinks.rs`: find notes that link to a note |
 
 Dependencies point down: the UI uses the state hook, the hook uses the platform layer, and the platform layer calls Rust. `MarkdownView` also uses the platform layer directly, to open external links.
 
@@ -81,9 +90,12 @@ Opened files are untrusted.
 - Embedded HTML is shown as text, never rendered.
 - The content security policy only allows scripts from the app itself.
 - Links never navigate the app window. `http`, `https` and `mailto` links open outside the app, and other schemes are ignored.
-- The Rust commands only read files with a Markdown extension.
-- `read_file` only reads the window's open file or files inside its open folder, after resolving `..` and symbolic links (decision 9).
-- The window only has the permissions listed in `src-tauri/capabilities/default.json`.
+- The Rust commands only read files with a Markdown extension, except `read_image`.
+- `read_file` only reads the window's open file or files inside its open folder, after resolving `..` and symbolic links (decision 9). Search and backlinks only read inside the open folder.
+- `read_image` only reads image extensions, up to 25 MB, inside the open folder or under the open file's folder (decision 12). The UI shows them as `blob:` URLs. Tauri's asset protocol stays off.
+- The remark and rehype plugins only set element names, classes and `data-*` attributes, so they add no way to inject HTML.
+- Frontmatter is parsed with `yaml`, which never runs code and limits aliases.
+- Every window has the permissions listed in `src-tauri/capabilities/default.json`, and no others.
 
 `https` images do load, so opening a document can contact the servers that host its images.
 
@@ -94,4 +106,5 @@ Make each change when its trigger appears, not before.
 | Trigger | Change |
 |---|---|
 | Several screens share state | Add a small store, such as Zustand |
-| Editing files | Model document states explicitly with `useReducer`, including changes on disk while there are unsaved edits |
+| Editing files | Add document states to the tabs reducer, including changes on disk while there are unsaved edits |
+| Frontend logic keeps growing (links, reducer, plugins) | Add Vitest and move the checks that were run by hand into tests |
