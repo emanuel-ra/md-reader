@@ -60,3 +60,31 @@ There is one document and one screen, so a hook is enough. Redux, repositories, 
 Code, comments, file names, UI text and docs are in English.
 
 The product was renamed from "Lector MD" to "MD Reader" before the first installer, because changing the name or identifier later makes the system treat it as a different app.
+
+## 8. One workspace per window
+
+**Date:** 2026-12-27. **Status:** accepted
+
+Users want to open several folders at once, such as a project's `docs/` and an Obsidian vault. Each window holds one workspace, and the user switches between them with the system's window switching.
+
+| Option | Why not |
+|---|---|
+| Several folders in one window (like VS Code's multi-root workspaces) | Needs one watcher per root. File names can clash across roots in tabs and wikilinks. The list of roots has to be saved. It can be added later, because Rust already keeps state per window |
+
+**Cost:** each window has its own watcher and listing. Rust keeps a map from window label to state, and events are sent only to the window that owns them.
+
+## 9. Reads are limited to the window's file or folder
+
+**Date:** 2026-12-27. **Status:** accepted
+
+Once links between local files work, an untrusted document could point to `../../somewhere.md`. `read_file` canonicalizes the path, which resolves `..` and symbolic links, and rejects it unless it is the open file or lies inside the open folder. Only `open_file` and `open_folder`, which take paths the user chose, can change the scope.
+
+**Cost:** files outside the folder can't be opened through links. Paths are canonical, so on macOS `/var/...` shows up as `/private/var/...`.
+
+## 10. Recursive watcher per workspace
+
+**Date:** 2026-12-27. **Status:** accepted. Extends decision 3
+
+A workspace is watched with one recursive watcher on its root, as an extension of decision 3. Changes to Markdown files emit `file-changed`. Additions, removals and renames emit `tree-changed`, and the UI then lists the folder again. Saves that replace the file also count as tree changes, which costs an extra listing but never misses a real change.
+
+**Cost:** on Linux, inotify adds a watch for every subfolder, including ignored ones such as `node_modules`. macOS and Windows watch the folder tree natively.

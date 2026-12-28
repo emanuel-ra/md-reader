@@ -37,11 +37,17 @@
 - Local images with relative paths
 - Open files by double-click
 
+**In progress: workspaces**
+
+1. ~~Rust side: list a folder, watch it, limit reads to it, one workspace per window~~ (done, no UI yet)
+2. Sidebar tree and tabs (each can be switched off), preview tabs, links between local files
+3. Open a folder in a new window, recent workspaces, restore the last session
+4. Frontmatter, callouts and GitHub alerts, relative images, `[[wikilinks]]` and embeds
+5. Quick open, search across files, outline, backlinks
+
 **Later**
 
-- Table of contents
 - Mermaid diagrams and KaTeX math
-- Open a folder and search in it
 - Export to PDF
 
 Editing is out of scope for the first version.

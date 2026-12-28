@@ -9,9 +9,11 @@ App.tsx          layout, shortcut
 useDocument.ts   document state
 MarkdownView.tsx rendering
       |
-src/platform/    Tauri adapter  --->   commands: open_file, read_file
-                                <---   event: file-changed
-                                       watcher on the parent folder
+src/platform/    Tauri adapter  --->   commands: open_file, read_file,
+                                                 open_folder, read_folder
+                                <---   events: file-changed, tree-changed
+                                       (sent only to the owning window)
+                                       per window: scope + watcher
 ```
 
 ## Layers
@@ -21,7 +23,7 @@ src/platform/    Tauri adapter  --->   commands: open_file, read_file
 | UI | `App.tsx`, `MarkdownView.tsx`, `styles.css` | What the user sees |
 | State | `useDocument.ts` | Current document, errors, reload timing |
 | Platform | `src/platform/` | The only code that imports `@tauri-apps/*` |
-| Core | `src-tauri/src/lib.rs` | Read and validate files, watch for changes |
+| Core | `src-tauri/src/` | `commands.rs`: per-window scope and commands. `document.rs`: read and validate a file. `tree.rs`: list a workspace. `watcher.rs`: watch and emit events |
 
 Dependencies point down: the UI uses the state hook, the hook uses the platform layer, and the platform layer calls Rust. `MarkdownView` also uses the platform layer directly, to open external links.
 
@@ -29,7 +31,7 @@ Dependencies point down: the UI uses the state hook, the hook uses the platform 
 
 1. The path comes from the file dialog or from a file dropped onto the window.
 2. `openFile(path)` invokes the `open_file` command.
-3. Rust checks the extension, reads the file and replaces the active watcher.
+3. Rust canonicalizes the path, checks the extension, reads the file, and replaces the window's scope and watcher.
 4. The UI receives `{ path, name, content }` and renders it.
 
 ## Reloading on save
@@ -41,6 +43,12 @@ Dependencies point down: the UI uses the state hook, the hook uses the platform 
 
 If a reload fails, the last content stays on screen and the error is shown above it.
 
+## Opening a folder
+
+1. `openFolder(path)` invokes `open_folder`, which canonicalizes the folder and starts a recursive watcher.
+2. On a background thread, `tree.rs` lists the Markdown files. It follows `.gitignore`, skips hidden folders and `node_modules`, and stops at 5000 files.
+3. Changes to Markdown files emit `file-changed`. Additions, removals and renames emit `tree-changed`, and the UI calls `readFolder()` to list the folder again.
+
 ## Security model
 
 Opened files are untrusted.
@@ -49,6 +57,7 @@ Opened files are untrusted.
 - The content security policy only allows scripts from the app itself.
 - Links never navigate the app window. `http`, `https` and `mailto` links open outside the app, and other schemes are ignored.
 - The Rust commands only read files with a Markdown extension.
+- `read_file` only reads the window's open file or files inside its open folder, after resolving `..` and symbolic links (decision 9).
 - The window only has the permissions listed in `src-tauri/capabilities/default.json`.
 
 `https` images do load, so opening a document can contact the servers that host its images.
@@ -60,6 +69,5 @@ Make each change when its trigger appears, not before.
 | Trigger | Change |
 |---|---|
 | A second feature, such as the table of contents | Group code in `src/features/<name>/` |
-| `lib.rs` passes about 200 lines | Split it into `commands.rs`, `document.rs`, `watcher.rs` and `error.rs` |
 | Several screens share state | Add a small store, such as Zustand |
 | Editing files | Model document states explicitly with `useReducer`, including changes on disk while there are unsaved edits |

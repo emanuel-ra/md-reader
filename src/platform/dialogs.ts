@@ -7,3 +7,8 @@ export function pickMarkdownFile(): Promise<string | null> {
     filters: [{ name: "Markdown", extensions: ["md", "markdown", "mdx"] }],
   });
 }
+
+/** Returns the chosen folder, or null if the user cancels. */
+export function pickFolder(): Promise<string | null> {
+  return open({ directory: true, multiple: false });
+}
